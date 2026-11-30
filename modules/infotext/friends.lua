@@ -104,6 +104,73 @@ local function SafeValue(value, fallback)
 	return value
 end
 
+-- Battle.net can identify Forever through its status even when realm fields
+-- are missing. Only explicit product and ruleset labels are used for display.
+local FOREVER_PROJECT_ID = _G.WOW_PROJECT_CAMELOT or 18
+local friendProjects = {
+	[_G.WOW_PROJECT_MAINLINE or 1] = "Retail",
+	[_G.WOW_PROJECT_CLASSIC or 2] = "Classic",
+	[FOREVER_PROJECT_ID] = "Forever",
+}
+local friendRulesets = {
+	NORMAL = "PvE", PVE = "PvE", PVP = "PvP", RP = "RP",
+	ROLEPLAY = "RP", ROLEPLAYING = "RP", ROLLENSPIEL = "RP",
+	RPPVP = "RP-PvP", ROLEPLAYPVP = "RP-PvP",
+	ROLEPLAYINGPVP = "RP-PvP", ROLLENSPIELPVP = "RP-PvP",
+}
+
+local function GetFriendRuleset(value)
+	value = SafeValue(value)
+	if type(value) ~= "string" then return end
+	local key = value:upper():gsub("[%s_%-]", "")
+	key = key:match("^CAMWOW[A-Z]+%d+REALM%d+(.+)$") or key
+	return friendRulesets[key]
+end
+
+local function GetBNFriendLocation(gameInfo)
+	local project = SafeValue(gameInfo.wowProjectID)
+	local label = friendProjects[project]
+	local area = SafeValue(gameInfo.areaName, "")
+	local realm = SafeValue(gameInfo.realmDisplayName, "")
+	local rawRealm = SafeValue(gameInfo.realmName, "")
+	local presence = SafeValue(gameInfo.richPresence, "")
+	if type(area) ~= "string" then area = "" end
+	if type(rawRealm) ~= "string" then rawRealm = "" end
+	if type(realm) ~= "string" or realm == "" then realm = rawRealm end
+	if type(presence) ~= "string" then presence = "" end
+
+	local product, statusRuleset, statusArea
+	if #presence <= 2048 and not presence:find("[%c]") then
+		product, statusRuleset, statusArea = presence:gsub("·", " - ")
+			:match("^%s*(.-)%s+%-%s+(.-)%s+%-%s+(.*)$")
+	end
+	local productKey = product and product:upper():gsub("[%s:]", "")
+	local foreverStatus = productKey == "FOREVER" or productKey == "WOWFOREVER"
+		or productKey == "WORLDOFWARCRAFTFOREVER"
+	local unknownProject = project == nil or project == 0
+	local isForever = project == FOREVER_PROJECT_ID or (unknownProject and
+		(foreverStatus or SafeValue(gameInfo.subIcon) == "WoWF"))
+	if isForever then
+		label = "Forever"
+		local ruleset = GetFriendRuleset(rawRealm) or GetFriendRuleset(realm)
+		if foreverStatus then
+			ruleset = ruleset or GetFriendRuleset(statusRuleset)
+			if area == "" then area = strtrim(statusArea or "") end
+		end
+		-- Older clients supplied "Zone - CamWow ... Realm ... PvP" instead.
+		local legacyArea, legacyRealm = presence:match("^(.-) %- (.+)$")
+		if legacyRealm and legacyRealm:upper():match("^CAMWOW") then
+			local legacyRuleset = GetFriendRuleset(legacyRealm)
+			ruleset = ruleset or legacyRuleset
+			if area == "" and legacyRuleset then area = strtrim(legacyArea) end
+		end
+		if ruleset then label = label.." ("..ruleset..")" end
+		if GetFriendRuleset(realm) then realm = "" end
+	end
+	if label then area = label..(area ~= "" and " - "..area or "") end
+	return area, realm
+end
+
 local function MeasureFriendName(name)
 	-- Rows are pooled and hidden while the list is rebuilt. Discard the last
 	-- column width before measuring the full account/character label; do not
@@ -492,11 +559,11 @@ function element:DisplayBNFriends()
 				end
 
 				local realmString = ""
-				local realmName = SafeValue(gameInfo.realmName)
-				if realmName and realmName ~= LUI.playerRealm then
+				local location, realmName = GetBNFriendLocation(gameInfo)
+				if realmName ~= "" and realmName ~= LUI.playerRealm then
 					realmString = module:ColorText(" - "..realmName, "GameText")
 				end
-				bnfriend.zone:SetText(SafeValue(gameInfo.areaName, "")..realmString)
+				bnfriend.zone:SetText(location..realmString)
 				bnfriend.gameText:Hide()
 				bnfriend.level:Show()
 				bnfriend.zone:Show()
