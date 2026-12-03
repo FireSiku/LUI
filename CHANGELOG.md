@@ -3,6 +3,8 @@
 ## Changes since last update
 
 - Infotext: Added WoW version labels and available Forever rulesets to the Friends list.
+- Core: Updated Retail interface versions for patch 12.1.7.
+- UIElements: Kept the Retail LFG queue eye under Blizzard Edit Mode control to prevent conflicting position updates.
 - Unitframes: Prevented duplicate Blizzard raid frames by using oUF's existing Blizzard-frame suppression for the LUI raid layout.
 - Core: Added a first-use welcome dialog and permanent links to the LUI Guide, Discord and changelog in General > Welcome.
 - Core: Added optional Bartender4 and Dominos setup under Control Panel > Addon Setup, with two bottom bars and sidebar positioning in a separate LUI profile copy, preserving the original profile and keybindings.

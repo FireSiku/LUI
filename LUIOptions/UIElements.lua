@@ -33,7 +33,9 @@ local managedFrameOptions = {
 local function GenerateManagedFrameGroup(key, info)
 	local frameDB = db[key]
 	local function IsPositionUnmanaged() return not frameDB.ManagePosition end
-	return Opt:InlineGroup({name = info.name, db = frameDB, args = {
+	return Opt:InlineGroup({name = info.name, db = frameDB,
+		hidden = function() return key == "QueueEye" and module:IsQueueEyeManagedByEditMode() end,
+		args = {
 		Description = Opt:Desc({name = info.desc}),
 		ManagePosition = Opt:Toggle({name = "Manage This Frame's Position", width = "full"}),
 		X = Opt:PositionX({disabled = IsPositionUnmanaged}),
@@ -111,6 +113,10 @@ UIElements.args = {
 	Managed = Opt:Group({name = "LUI-Managed Frames", args = {}}),
 	Blizzard = Opt:Group({name = "Blizzard Edit Mode", args = {
 		Description = Opt:Desc({name = "Use Blizzard Edit Mode for the Objectives Tracker, Alternate Power/Encounter Bar, Durability Frame, Vehicle Seat Indicator and other native HUD systems."}),
+		QueueEye = Opt:Desc({
+			name = "Move and resize the LFG Queue Eye in Blizzard Edit Mode.",
+			hidden = function() return not module:IsQueueEyeManagedByEditMode() end,
+		}),
 		Open = Opt:Execute({name = "Open Blizzard Edit Mode", func = OpenBlizzardEditMode, disabled = InCombatLockdown}),
 	}}),
 }

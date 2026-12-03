@@ -88,6 +88,12 @@ local function CanPosition(frame)
 end
 
 local eyePositionPending = false
+function module:IsQueueEyeManagedByEditMode()
+	local frame = GetFrame("QueueEye")
+	local system = Enum.EditModeSystem and Enum.EditModeSystem.GroupFinder
+	return LUI.IsRetail and system ~= nil and frame and frame.system == system or false
+end
+
 function module:QueueEyePosition()
 	if eyePositionPending then return end
 	eyePositionPending = true
@@ -100,6 +106,10 @@ function module:QueueEyePosition()
 end
 
 function module:RestoreManagedFrame(key)
+	if key == "QueueEye" and module:IsQueueEyeManagedByEditMode() then
+		originalPoints[key] = nil
+		return
+	end
 	local frame = GetFrame(key)
 	local points = originalPoints[key]
 	if not frame or not points then return end
@@ -126,6 +136,7 @@ function module:PositionManagedFrame(key)
 	local config = definition and module.db.profile[key]
 	local frame = GetFrame(key)
 	if not definition or not config or not frame then return end
+	if key == "QueueEye" and module:IsQueueEyeManagedByEditMode() then return end
 	if InCombatLockdown() then QueueAfterCombat(false); return end
 	if not CanPosition(frame) then return end
 
@@ -213,6 +224,7 @@ function module:CreatePreview(key, labelText)
 end
 
 function module:TogglePreview(key, labelText)
+	if key == "QueueEye" and module:IsQueueEyeManagedByEditMode() then return end
 	local preview = module:CreatePreview(key, labelText)
 	if preview:IsShown() then
 		preview:Hide()
