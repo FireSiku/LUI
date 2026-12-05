@@ -14,6 +14,7 @@ local pendingRestore = false
 local managedFrames = {
 	QueueEye = {
 		frame = "QueueStatusButton",
+		editModeSystem = LUI.IsRetail and "GroupFinder" or nil,
 		point = "TOPRIGHT",
 		relativePoint = "TOPRIGHT",
 	},
@@ -87,6 +88,17 @@ local function CanPosition(frame)
 	return true
 end
 
+function module:IsElementManagedByEditMode(key)
+	local definition = managedFrames[key]
+	if not definition or not definition.editModeSystem then return false end
+
+	-- The enum can exist before the frame registers with Edit Mode.
+	local systems = Enum and Enum.EditModeSystem
+	local system = systems and systems[definition.editModeSystem]
+	local frame = GetFrame(key)
+	return system ~= nil and frame ~= nil and frame.system == system
+end
+
 local eyePositionPending = false
 function module:QueueEyePosition()
 	if eyePositionPending then return end
@@ -100,6 +112,10 @@ function module:QueueEyePosition()
 end
 
 function module:RestoreManagedFrame(key)
+	if module:IsElementManagedByEditMode(key) then
+		originalPoints[key] = nil
+		return
+	end
 	local frame = GetFrame(key)
 	local points = originalPoints[key]
 	if not frame or not points then return end
@@ -126,6 +142,10 @@ function module:PositionManagedFrame(key)
 	local config = definition and module.db.profile[key]
 	local frame = GetFrame(key)
 	if not definition or not config or not frame then return end
+	if module:IsElementManagedByEditMode(key) then
+		originalPoints[key] = nil
+		return
+	end
 	if InCombatLockdown() then QueueAfterCombat(false); return end
 	if not CanPosition(frame) then return end
 
@@ -133,6 +153,7 @@ function module:PositionManagedFrame(key)
 		if config.ManagePosition and not module:IsHooked(frame, "SetPoint") then
 			module:SecureHook(frame, "SetPoint", function()
 				if settingPosition or not module:IsEnabled() or not module.db.profile.QueueEye.ManagePosition then return end
+				if module:IsElementManagedByEditMode(key) then return end
 				-- Let the native layout finish. Keep its latest anchor for restore;
 				-- do not run a full UI Elements/style refresh from this callback.
 				if not InCombatLockdown() and CanPosition(frame) then originalPoints.QueueEye = CapturePoints(frame) end
@@ -178,6 +199,10 @@ function module:PositionPreview(key)
 	local definition = managedFrames[key]
 	local config = definition and module.db.profile[key]
 	if not preview or not config then return end
+	if module:IsElementManagedByEditMode(key) then
+		preview:Hide()
+		return
+	end
 	preview:ClearAllPoints()
 	preview:SetPoint(definition.point, UIParent, definition.relativePoint, config.X, config.Y)
 end
@@ -213,6 +238,7 @@ function module:CreatePreview(key, labelText)
 end
 
 function module:TogglePreview(key, labelText)
+	if module:IsElementManagedByEditMode(key) then return end
 	local preview = module:CreatePreview(key, labelText)
 	if preview:IsShown() then
 		preview:Hide()

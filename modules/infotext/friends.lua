@@ -104,6 +104,117 @@ local function SafeValue(value, fallback)
 	return value
 end
 
+-- Battle.net can identify Forever through its status even when realm fields
+-- are missing. Only explicit product and ruleset labels are used for display.
+local FOREVER_PROJECT_ID = _G.WOW_PROJECT_CAMELOT or 18
+local friendProjects = {
+	[_G.WOW_PROJECT_MAINLINE or 1] = "Retail",
+	[_G.WOW_PROJECT_CLASSIC or 2] = "Classic",
+	[FOREVER_PROJECT_ID] = "Forever",
+}
+local friendRulesets = {}
+
+local function NormalizeSeparators(value)
+	-- Include the regular and narrow non-breaking spaces used in translations.
+	return (value:gsub("\194\160", " "):gsub("\226\128\175", " "):gsub("·", " - "):gsub("–", "-"))
+end
+
+local function RulesetKey(value)
+	if type(value) ~= "string" or value == "" then return end
+	-- Strip separators without removing accented or non-Latin letters.
+	return (NormalizeSeparators(value):upper():gsub("[%s()/_%-]", ""))
+end
+
+-- Each group names one ruleset. Use the client's labels and keep aliases
+-- for older CamWow names and for status text in a different language.
+local function AddRuleset(label, ...)
+	local names = {}
+	for _, name in pairs({label, ...}) do
+		local key = RulesetKey(name)
+		if key and key ~= "" then
+			friendRulesets[key] = label
+			names[key] = true
+		end
+	end
+	return names
+end
+
+AddRuleset("PvE", _G.GDAPI_REALMTYPE_NORMAL, "Normal", "JcE")
+local pvpNames = AddRuleset("PvP", _G.GDAPI_REALMTYPE_PVP, "JcJ")
+local rpNames = AddRuleset("RP", _G.GDAPI_REALMTYPE_RP, "Roleplay", "Roleplaying", "Rollenspiel",
+	"JdR", "Jeu de rôle", "JR", "Rol", "Juego de rol")
+AddRuleset("RP-PvP", _G.GDAPI_REALMTYPE_PVP_RP)
+for rp in pairs(rpNames) do
+	for pvp in pairs(pvpNames) do
+		friendRulesets[rp..pvp] = "RP-PvP"
+		friendRulesets[pvp..rp] = "RP-PvP"
+	end
+end
+
+local function GetFriendRuleset(value)
+	local key = RulesetKey(SafeValue(value))
+	if not key or key == "" then return end
+	key = key:match("^CAMWOW[A-Z]+%d+REALM%d+(.+)$") or key
+	return friendRulesets[key]
+end
+
+local STATUS_FIELDS = "^(.-)%s%-%s(.*)$"
+local function GetForeverStatus(status)
+	local name, area = status:match(STATUS_FIELDS)
+	local ruleset = GetFriendRuleset(name or status)
+	-- A spaced hyphen can also separate the two parts of "RP - PvP".
+	if area and (ruleset == "RP" or ruleset == "PvP") then
+		local second, rest = area:match(STATUS_FIELDS)
+		if GetFriendRuleset(name..(second or area)) == "RP-PvP" then
+			return "RP-PvP", rest
+		end
+	end
+	return ruleset, area
+end
+
+local function GetBNFriendLocation(gameInfo)
+	local project = SafeValue(gameInfo.wowProjectID)
+	local label = friendProjects[project]
+	local area = SafeValue(gameInfo.areaName, "")
+	local realm = SafeValue(gameInfo.realmDisplayName, "")
+	local rawRealm = SafeValue(gameInfo.realmName, "")
+	local presence = SafeValue(gameInfo.richPresence, "")
+	if type(area) ~= "string" then area = "" end
+	if type(rawRealm) ~= "string" then rawRealm = "" end
+	if type(realm) ~= "string" or realm == "" then realm = rawRealm end
+
+	local unknownProject = project == nil or project == 0
+	local product, status
+	if (unknownProject or project == FOREVER_PROJECT_ID) and type(presence) == "string"
+		and #presence <= 2048 and not presence:find("[%c]") then
+		presence = NormalizeSeparators(presence)
+		product, status = presence:match(STATUS_FIELDS)
+		product = product or presence
+	end
+	local productKey = product and product:upper():gsub("[%s:]", "")
+	local foreverStatus = productKey == "FOREVER" or productKey == "WOWFOREVER"
+		or productKey == "WORLDOFWARCRAFTFOREVER"
+	local isForever = project == FOREVER_PROJECT_ID or (unknownProject and
+		(foreverStatus or SafeValue(gameInfo.subIcon) == "WoWF"))
+	if isForever then
+		label = "Forever"
+		local ruleset = GetFriendRuleset(rawRealm) or GetFriendRuleset(realm)
+		if foreverStatus and status then
+			local statusRuleset, statusArea = GetForeverStatus(status)
+			ruleset = ruleset or statusRuleset
+			if area == "" then area = strtrim(statusArea or "") end
+		elseif status and status:upper():match("^%s*CAMWOW") then
+			-- Older clients supplied "Zone - CamWow ... Realm ... PvP".
+			ruleset = ruleset or GetFriendRuleset(status)
+			if area == "" then area = strtrim(product) end
+		end
+		if ruleset then label = label.." ("..ruleset..")" end
+		realm = ""
+	end
+	if label then area = label..(area ~= "" and " - "..area or "") end
+	return area, realm
+end
+
 local function MeasureFriendName(name)
 	-- Rows are pooled and hidden while the list is rebuilt. Discard the last
 	-- column width before measuring the full account/character label; do not
@@ -492,11 +603,11 @@ function element:DisplayBNFriends()
 				end
 
 				local realmString = ""
-				local realmName = SafeValue(gameInfo.realmName)
-				if realmName and realmName ~= LUI.playerRealm then
+				local location, realmName = GetBNFriendLocation(gameInfo)
+				if realmName ~= "" and realmName ~= LUI.playerRealm then
 					realmString = module:ColorText(" - "..realmName, "GameText")
 				end
-				bnfriend.zone:SetText(SafeValue(gameInfo.areaName, "")..realmString)
+				bnfriend.zone:SetText(location..realmString)
 				bnfriend.gameText:Hide()
 				bnfriend.level:Show()
 				bnfriend.zone:Show()
