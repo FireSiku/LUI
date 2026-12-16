@@ -179,6 +179,7 @@ module.defaults.profile.raid = {
 			GroupRoleIndicator = { Enable = false, Point = "TOPRIGHT", Size = 14, X = 2, Y = 2 },
 			PvPIndicator = { Enable = false, Point = "TOPLEFT", Size = 35, X = -12, Y = 10 },
 			RaidMarkerIndicator = { Enable = false, Point = "CENTER", Size = 14, X = 0, Y = 4 },
+			DispelIndicator = { Enable = false, DisplayStyle = "IconBorder", Point = "TOPRIGHT", Size = 10, X = -2, Y = -2 },
 			ReadyCheckIndicator = { Enable = true, Point = "CENTER", Size = 20, X = 0, Y = 0 },
 			NameText = {
 				ColorClassByClass = false,

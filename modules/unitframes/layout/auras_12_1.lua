@@ -176,6 +176,86 @@ local function ResolveUnit(owner, fallbackUnit)
     return fallbackUnit
 end
 
+-- Slot buttons can be restricted throughout a battleground. Set up their
+-- textures once and change only the LUI anchor and Blizzard's enabled slots.
+local function DispelTexture(button, icon)
+    local texture = button:CreateTexture(nil, "OVERLAY")
+    local styles = Enum.CustomAuraButtonDispelTypeTextureStyle
+    if not icon then texture:SetColorTexture(1, 1, 1, 1) end
+    button:AddDispelTypeTexture(texture, {
+        showWhenHarmful = true,
+        showWithoutDispelType = false,
+        style = icon and styles.Icon or styles.PreserveAsset,
+    })
+    return texture
+end
+
+local function InitializeMarker(button, icon)
+    button:EnableMouse(false)
+    button:SetAllPoints(button:GetParent().Marker)
+    DispelTexture(button, icon):SetAllPoints(button)
+end
+
+local function InitializeBorder(button)
+    button:EnableMouse(false)
+    button:SetAllPoints(button:GetParent())
+    for _, side in ipairs({"TOP", "BOTTOM", "LEFT", "RIGHT"}) do
+        local edge = DispelTexture(button)
+        if side == "TOP" or side == "BOTTOM" then
+            edge:SetHeight(1)
+            edge:SetPoint(side.."LEFT", button)
+            edge:SetPoint(side.."RIGHT", button)
+        else
+            edge:SetWidth(1)
+            edge:SetPoint("TOP"..side, button)
+            edge:SetPoint("BOTTOM"..side, button)
+        end
+    end
+end
+
+local function SetSlot(container, key, enabled)
+    if container:IsAuraSlotEnabled(key) ~= enabled then
+        container:SetAuraSlotEnabled(key, enabled)
+    end
+end
+
+module.funcs.DispelIndicator = function(owner, unit, oufdb)
+    local db = oufdb.DispelIndicator
+    local container = owner.DispelIndicator
+    if not db.Enable then
+        if container then
+            container:SetEnabled(false)
+            container:Hide()
+        end
+        return
+    end
+
+    if not container then
+        container = owner:CreateAurasElement()
+        owner.DispelIndicator = container
+        container:SetAllPoints(owner)
+        container:SetFrameLevel(owner.Overlay:GetFrameLevel() + 1)
+        container.Marker = CreateFrame("Frame", nil, owner)
+        container.SquareSlot = container:AddSlot("HARMFUL|RAID", {initializeFrame = InitializeMarker})
+        container.IconSlot = container:AddSlot("HARMFUL|RAID", {initializeFrame = function(button) InitializeMarker(button, true) end})
+        container.BorderSlot = container:AddSlot("HARMFUL|RAID", {initializeFrame = InitializeBorder})
+    end
+
+    local marker = container.Marker
+    marker:ClearAllPoints()
+    marker:SetSize(db.Size, db.Size)
+    marker:SetPoint(db.Point, owner, db.Point, db.X, db.Y)
+
+    local style = db.DisplayStyle
+    SetSlot(container, container.SquareSlot, style == "Square")
+    SetSlot(container, container.IconSlot, style == "Icon" or style == "IconBorder")
+    SetSlot(container, container.BorderSlot, style == "Border" or style == "IconBorder")
+    container:SetUnit(ResolveUnit(owner, unit))
+    container:SetEnabled(true)
+    container:Show()
+    container:UpdateAllAuras()
+end
+
 local function CreateContainer(owner, unit, kind, db)
     local state = {db = db}
     local containerWidth = GetContainerLayoutLimit(db)

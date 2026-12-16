@@ -147,6 +147,12 @@ L["Show Markers & Panels"] = "Zeige Markierungen & Panel"
 L["Show scroll to bottom button when scrolled up"] = "Zeige Scrolle nach unten button wenn nach oben gescrollt"
 L["Show tooltip when mousing over links in chat"] = [=[Zeige Tooltip während die Maus über Links im Chat liegt
 Links: Gegenstände, Zauber, Verzauberungen, Talente, Glyphen, Quests, Erfolge, Besuchte Instanzen]=]
+L["Display Style"] = "Darstellung"
+L["Dispel Indicator"] = "Dispel-Indikator"
+L["Colored Square"] = "Farbiges Quadrat"
+L["Dispel Icon"] = "Dispel-Symbol"
+L["Icon and Border"] = "Symbol und Rand"
+L["Dispel Indicator Desc"] = "Zeigt einen Debuff, den du selbst entfernen kannst, auch wenn die Debuff-Symbole im Raid deaktiviert sind."
 L["Size"] = "Größe"
 L["Sorting Order"] = "Sortierreihenfolge"
 L["Spacing"] = "Versatz"

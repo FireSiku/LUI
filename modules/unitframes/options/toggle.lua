@@ -1070,6 +1070,11 @@ pendingSettingsFrame:SetScript("OnEvent", function(self)
 end)
 
 local function ApplyIndicators(frame, styleUnit, dbUnit, update)
+	if dbUnit.DispelIndicator then
+		module.funcs.DispelIndicator(frame, frame.LUIPreviewUnit or frame.__unit, dbUnit)
+		-- The indicator may be the first aura container added after spawn.
+		if dbUnit.DispelIndicator.Enable then frame:EnableElement("Auras") end
+	end
 	for key, icons in pairs(iconlist) do
 		local indicatorDB = dbUnit[indicatorDBKeys[key]]
 		if indicatorDB then
