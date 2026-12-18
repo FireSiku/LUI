@@ -1,4 +1,4 @@
-# LUI v2611 Alpha
+# LUI v2612 Alpha
 
 ## Changes since last update
 
@@ -15,6 +15,16 @@
 - Core: Updated Retail interface versions for patch 12.1.7.
 - UIElements: Kept the Retail LFG queue eye under Blizzard Edit Mode control to prevent conflicting position updates.
 - Unitframes: Prevented duplicate Blizzard raid frames by using oUF's existing Blizzard-frame suppression for the LUI raid layout.
+- Micromenu: Prevented bank and item-use taint when tracking Blizzard bag visibility.
+- Bags: Respected Blizzard's bag-close ownership checks and restored shared sort and loot-insertion preferences when disabling LUI Bags, preserving later external changes.
+- Bags: Restored Retail bank artwork and slot positions without reinitializing Blizzard item buttons, and kept bag-slot tooltips and configured item-count colors up to date.
+
+---
+
+# LUI v2611 Alpha
+
+## Changes since last update
+
 - Core: Added a first-use welcome dialog and permanent links to the LUI Guide, Discord and changelog in General > Welcome.
 - Core: Added optional Bartender4 and Dominos setup under Control Panel > Addon Setup, with two bottom bars and sidebar positioning in a separate LUI profile copy, preserving the original profile and keybindings.
 - Core: Added optional Grid2, VuhDo, HealBot and Danders Frames setup in a separate LUI profile or skin copy, preserving the original, spells, click bindings and aura indicators. Reapplying setup updates the same LUI copy.
@@ -35,12 +45,9 @@
 - Artwork: Fixed the right bottom line ignoring the shared themed-line color and opacity.
 - Artwork: Applied saved opacity to sidebars and the complete orb, and saved visible class colors when creating a theme.
 - Micromenu: Applied saved opacity to icons, borders and toggle artwork, and refreshed matching raid-menu colors immediately.
-- Micromenu: Prevented bank and item-use taint when tracking Blizzard bag visibility.
 - Colors: Refreshed enabled modules after shared palette changes without overwriting individual settings, and applied configured level-difficulty colors to Friends and Guild lists.
 - Unitframes: Updated embedded oUF to 14.3.1, including Forever combo-point and global-cooldown fixes, corrected range checks and restricted-unit handling. Retained LUI's additional Forever combo-point safeguards and updated aura creation to the current oUF API.
 - Bags: Prevented old item slots from reappearing after switching to smaller bags.
-- Bags: Respected Blizzard's bag-close ownership checks and restored shared sort and loot-insertion preferences when disabling LUI Bags, preserving later external changes.
-- Bags: Restored Retail bank artwork and slot positions without reinitializing Blizzard item buttons, and kept bag-slot tooltips and configured item-count colors up to date.
 - Chat: Fixed errors when opening temporary whisper conversations and applied chat styling to the new window.
 - Tooltip: Removed Blizzard's right-click instruction from unit tooltips after native tooltip updates.
 
