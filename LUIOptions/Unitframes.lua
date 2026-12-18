@@ -745,7 +745,7 @@ local function NewUnitOptionGroup(unit, order, categorized)
 				disabled = function() return not dbUnit.Fading.Enable end}),
 		}}),
 		Preview = Opt:Execute({name = "Preview This Frame", desc = "Show this frame layout with player data while out of combat.", func = function() module:ToggleUnitframePreview(unit) end}),
-		RaidPreviewSize = Opt:Select({name = "Raid Preview Size", values = {[25] = "25 Players", [40] = "40 Players"}, onlyIf = unit == "raid",
+		RaidPreviewSize = Opt:Select({name = "Raid Preview Size", values = module.RaidPreviewSizes, onlyIf = unit == "raid",
 			get = function() return module:GetRaidPreviewSize() end, set = function(_, value) module:SetRaidPreviewSize(value) end,
 			disabled = InCombatLockdown}),
         StopPreview = Opt:Execute({name = "Stop Preview", desc = "Hide all unitframe preview frames.", func = function() module:StopUnitframePreview() end}),
@@ -849,6 +849,14 @@ local function NewUnitOptionGroup(unit, order, categorized)
         }})
     end
 
+    if dbUnit.DispelIndicator then
+        local group = GenerateIndicatorGroup(unit, L["Dispel Indicator"], categorized and 9 or 78, Opt.GetSet(dbUnit.DispelIndicator))
+        group.args.DisplayStyle = Opt:Select({name = L["Display Style"], desc = L["Dispel Indicator Desc"],
+            values = {Square = L["Colored Square"], Icon = L["Dispel Icon"], Border = L["Border"], IconBorder = L["Icon and Border"]}})
+        local function BorderOnly() return dbUnit.DispelIndicator.DisplayStyle == "Border" end
+        for _, key in ipairs({"Point", "X", "Y", "Size"}) do group.args[key].hidden = BorderOnly end
+        indicatorOptions.args.DispelIndicator = group
+    end
     if dbUnit.LeaderIndicator then indicatorOptions.args.LeaderIndicator = GenerateIndicatorGroup(unit, "Leader Icon", categorized and 1 or 70, Opt.GetSet(dbUnit.LeaderIndicator)) end
     if dbUnit.GroupRoleIndicator then indicatorOptions.args.GroupRoleIndicator = GenerateIndicatorGroup(unit, "Role Icon", categorized and 2 or 71, Opt.GetSet(dbUnit.GroupRoleIndicator)) end
     if dbUnit.RaidMarkerIndicator then indicatorOptions.args.RaidMarkerIndicator = GenerateIndicatorGroup(unit, "Raid Icon", categorized and 3 or 72, Opt.GetSet(dbUnit.RaidMarkerIndicator)) end

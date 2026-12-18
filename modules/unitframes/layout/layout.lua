@@ -303,17 +303,17 @@ local function UpdateHealthDisplay(self, unit, current, max)
 		-- restricted; pass them to widgets without inspecting their values.
 		local healthPercent
 		if health.valuePercent.Enable or (health.value.Enable and PercentFormats[health.value.Format]) then
-			healthPercent = UnitHealthPercent(unit, false, PercentCurve)
+			healthPercent = health.values:EvaluateCurrentHealthPercent(PercentCurve)
 		end
 		local notFullAlpha
 		if (health.value.Enable and not health.value.ShowAlways)
 			or (health.valuePercent.Enable and not health.valuePercent.ShowAlways)
 			or (health.valueMissing.Enable and not health.valueMissing.ShowAlways) then
-			notFullAlpha = UnitHealthPercent(unit, true, NotFullCurve)
+			notFullAlpha = health.values:EvaluateCurrentHealthPercent(NotFullCurve)
 		end
 
 		if self.Info.OnlyWhenFull then
-			self.Info:SetAlpha(UnitHealthPercent(unit, false, IsFullCurve))
+			self.Info:SetAlpha(health.values:EvaluateCurrentHealthPercent(IsFullCurve))
 		else
 			self.Info:SetAlpha(1)
 		end
@@ -2590,6 +2590,7 @@ local function SetStyle(self, unit, isSingle)
 	if oufdb.PvPIndicator and oufdb.PvPIndicator.Enable then module.funcs.PvPIndicator(self, unit, oufdb) end
 	if oufdb.RestingIndicator and oufdb.RestingIndicator.Enable then module.funcs.RestingIndicator(self, unit, oufdb) end
 	if oufdb.CombatIndicator and oufdb.CombatIndicator.Enable then module.funcs.CombatIndicator(self, unit, oufdb) end
+	if oufdb.DispelIndicator and oufdb.DispelIndicator.Enable then module.funcs.DispelIndicator(self, runtimeUnit, oufdb) end
 	if oufdb.ReadyCheckIndicator and oufdb.ReadyCheckIndicator.Enable then module.funcs.ReadyCheckIndicator(self, unit, oufdb) end
 	if module.supportsPetHappiness and unit == "pet" and oufdb.HappinessIndicator.Enable then module.funcs.Happiness(self, unit, oufdb) end
 

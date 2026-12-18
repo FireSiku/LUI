@@ -348,6 +348,37 @@ end
 -- Hook Functions
 --------------------------------------------------
 
+-- Keep Blizzard's AddMessage path intact when it flushes battleground messages.
+-- Shorten only the displayed text, leaving chat history and secret lines alone.
+function module:RefreshDisplay(frame)
+	local lines = frame.visibleLines
+	if issecretvalue(lines) or not canaccesstable(lines) then return end
+	for _, line in ipairs(lines) do
+		local text = not issecretvalue(line) and line:GetText()
+		if not issecretvalue(text) and text then
+			local short
+			if text:find("|Hchannel:", 1, true) then
+				short = gsub(text, "|Hchannel:([^|]+)|h(%b[])|h", replaceChannel)
+			elseif text:find("WHISPER:.-|h") then
+				short = gsub(text, "^(.+:)", replaceWhisper)
+			elseif text:find("|Hplayer:", 1, true) then
+				short = gsub(text, rwFormat, replaceChannelRW)
+			end
+			if short and short ~= text then line:SetText(short) end
+		end
+	end
+end
+
+local function ConfigureChannelNames(frame)
+	if db.General.ShortChannelNames and frame ~= COMBATLOG then
+		if not module:IsHooked(frame, "RefreshDisplay") then
+			module:SecureHook(frame, "RefreshDisplay")
+		end
+	else
+		module:Unhook(frame, "RefreshDisplay")
+	end
+end
+
 function module:FloatingChatFrame_Update(id)
 	-- Blizzard can restore its saved font size after LUI's initial refresh.
 	applyChatFont(FCF_GetChatFrameByID(id))
@@ -364,9 +395,7 @@ function module:FCF_SetTemporaryWindowType(frame)
 
 	applyChatFont(frame)
 
-	if db.General.ShortChannelNames and not self:IsHooked(frame, "AddMessage") then
-		self:RawHook(frame, "AddMessage", true)
-	end
+	ConfigureChannelNames(frame)
 
 	frame:SetFading(not db.General.DisableFading)
 
@@ -396,20 +425,6 @@ function module:SetItemRef(link, text, button, chatFrame)
 	end
 
 	return self.hooks.SetItemRef(link, text, button, chatFrame)
-end
-
-function module:AddMessage(frame, text, ...)
-	if not issecretvalue(text) and text then
-		if text:match("|Hchannel:") then
-			text = gsub(text, "|Hchannel:([^|]+)|h(%b[])|h", replaceChannel)
-		elseif text:match("WHISPER:.-|h") then
-			text = gsub(text, "^(.+:)", replaceWhisper)
-		else
-			text = gsub(text, rwFormat, replaceChannelRW)
-		end
-	end
-
-	return self.hooks[frame].AddMessage(frame, text, ...)
 end
 
 function module:OnHyperlinkEnter(frame, link, text)
@@ -518,13 +533,7 @@ function module:Refresh(info, value)
 		local frame = _G[name]
 		captureChatFrame(frame)
 
-		if db.General.ShortChannelNames then
-			if frame ~= COMBATLOG and not self:IsHooked(frame, "AddMessage") then
-				self:RawHook(frame, "AddMessage", true)
-			end
-		else
-			self:Unhook(frame, "AddMessage")
-		end
+		ConfigureChannelNames(frame)
 
 		if db.General.LinkHover then
 			if not self:IsHooked(frame, "OnHyperlinkEnter") then

@@ -18,6 +18,8 @@ local RegisterStateDriver = _G.RegisterStateDriver
 local UnregisterStateDriver = _G.UnregisterStateDriver
 local UnregisterUnitWatch = _G.UnregisterUnitWatch
 
+module.RaidPreviewSizes = {[10] = "10", [20] = "20", [25] = "25", [40] = "40"}
+
 local preview = {
 	active = nil,
 	raidSize = 25,
@@ -169,7 +171,7 @@ local function PositionContainer(container, db, group)
 	local frameHeight = module.GetUnitFrameFootprintHeight(db)
 	local width, height = db.Width, frameHeight
 	if group == "raid" then
-		-- Both raid sizes use the configured raid grid's complete footprint.
+		-- All raid sizes use the configured raid grid's complete footprint.
 		width = db.Width * 5 + db.GroupPadding * 4
 		height = frameHeight * 5 + db.Padding * 4
 	end
@@ -435,7 +437,7 @@ function module:GetRaidPreviewSize()
 end
 
 function module:SetRaidPreviewSize(size)
-	if InCombatLockdown() or (size ~= 25 and size ~= 40) then return end
+	if InCombatLockdown() or not self.RaidPreviewSizes[size] then return end
 	preview.raidSize = size
 	self:RefreshUnitframePreview()
 end
