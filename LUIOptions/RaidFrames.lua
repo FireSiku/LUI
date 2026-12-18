@@ -17,12 +17,18 @@ end
 -- Grid2's active theme can have its own frame and layout settings. Apply the
 -- same geometry to each theme, retaining its indicators, statuses and colors.
 local function SetGridThemes(module, values)
-	local base = module.dba and module.dba.profile or module.db.profile
-	SetValues(base, values)
-	for _, theme in pairs(base.extraThemes or {}) do
+	local function Apply(theme)
 		SetValues(theme, values)
+		if values.layouts and theme.FrameDisplay == "Never" then
+			theme.FrameDisplay = "Raid"
+		end
 	end
-	if module.db.profile ~= base then SetValues(module.db.profile, values) end
+	local base = module.dba and module.dba.profile or module.db.profile
+	Apply(base)
+	for _, theme in pairs(base.extraThemes or {}) do
+		Apply(theme)
+	end
+	if module.db.profile ~= base then Apply(module.db.profile) end
 end
 
 setups.Grid2 = {
@@ -33,10 +39,13 @@ setups.Grid2 = {
 		if not addon or not addon.db or not addon.db.GetCurrentProfile
 			or not frame or not frame.db or not frame.db.profile
 			or not layout or not layout.db or not layout.db.profile then return end
-		return {name = addon.db:GetCurrentProfile(), frame = frame, layout = layout}
+		return {name = addon.db:GetCurrentProfile(), profile = addon.db.profile, frame = frame, layout = layout}
 	end,
 	apply = function(context)
 		local scale = UIParent:GetEffectiveScale()
+		local profile = context.profile
+		profile.hideBlizzard = profile.hideBlizzard or {}
+		profile.hideBlizzard.raid = true
 		SetGridThemes(context.frame, {
 			frameWidth = FRAME_WIDTH, frameHeight = FRAME_HEIGHT,
 			frameWidths = {}, frameHeights = {}, frameHeaderWidths = {}, frameHeaderHeights = {},
@@ -44,7 +53,8 @@ setups.Grid2 = {
 		})
 		SetGridThemes(context.layout, {
 			layouts = {solo = "By Group", party = "By Group", arena = "By Group", raid = "By Group"},
-			horizontal = false, anchor = "BOTTOMRIGHT", groupAnchor = "BOTTOMRIGHT",
+			-- Five players per row, with the eight raid groups growing upwards.
+			horizontal = true, anchor = "BOTTOMRIGHT", groupAnchor = "BOTTOMRIGHT",
 			PosX = OFFSET_X * scale, PosY = OFFSET_Y * scale,
 			Padding = SPACING, Spacing = 2, ScaleSize = 1, FrameLock = true,
 			Positions = {}, anchors = {}, groupAnchors = {}, groupHorizontals = {}, unitsPerColumns = {},
@@ -279,6 +289,7 @@ local function SetupRaidFrames(id)
 		panel.Additional = ""
 		panel.FitAnchor = true
 		panel.Animation = false
+		if id == "Grid2" then panel.IsShown = true end
 		panel.OffsetX, panel.OffsetY = 0, 0
 	end
 	LUI:RecordAddonSetup(id, "COMPLETED")
@@ -287,7 +298,7 @@ local function SetupRaidFrames(id)
 end
 
 local args = {
-	Info = Opt:Desc({name = "Copy your selected raid-frame profile or skin into a separate LUI setup profile, then apply compact frames, all eight raid groups and bottom-right positioning there. Your original is kept. Reapplying updates the same LUI copy. Spells, click bindings and aura indicators are kept."}),
+	Info = Opt:Desc({name = "Copy your selected raid-frame profile or skin into a separate LUI setup profile, then apply compact frames, all eight raid groups and bottom-right positioning there. Grid2 setup opens the raid panel and hides Blizzard raid frames in the copy. Your original is kept. Reapplying updates the same LUI copy. Spells, click bindings and aura indicators are kept."}),
 }
 
 for _, id in ipairs({"Grid2", "VuhDo", "HealBot", "DandersFrames"}) do

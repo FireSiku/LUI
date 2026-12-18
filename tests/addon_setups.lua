@@ -74,8 +74,9 @@ local function Fixture(id)
         ["LUI - Mine"] = {marker = "unrelated existing name"}}
     s.profiles = p
     if id == "Grid2" then
+        p.Mine.hideBlizzard = {party = true}
         p.Mine.frame = {frameWidth = 110, statuses = {hot = 774}, extraThemes = {{frameWidth = 130, indicator = "keep"}}}
-        p.Mine.layout = {layouts = {raid = "My 25"}, extraThemes = {{layouts = {raid = "My 25"}}}}
+        p.Mine.layout = {FrameDisplay = "Grouped", layouts = {raid = "My 25"}, extraThemes = {{FrameDisplay = "Never", layouts = {raid = "My 25"}}}}
         local frame, layout = {dba = {}, db = {}}, {dba = {}, db = {}}
         e.Grid2Frame, e.Grid2Layout = frame, layout
         local db = Ace(s, p, function(profile)
@@ -87,6 +88,10 @@ local function Fixture(id)
         s.verify = function(target)
             Check(target.frame.frameWidth == 80 and #target.layout.layouts.raid > 0, "Grid2 copy gets geometry")
             Check(target.layout.layouts.raid == "By Group" and target.frame.extraThemes[1].frameWidth == 80, "Grid2 themes get complete raid layout")
+            Check(s.art.db.profile.LUITextures.Raid.IsShown, "Grid2 panel starts open after setup")
+            Check(target.layout.FrameDisplay == "Grouped" and target.layout.extraThemes[1].FrameDisplay == "Raid", "Grid2 preserves visible themes and enables hidden ones for raids")
+            Check(target.layout.horizontal and target.layout.extraThemes[1].horizontal, "Grid2 groups use one row each in every theme")
+            Check(target.hideBlizzard.raid and target.hideBlizzard.party and not p.Mine.hideBlizzard.raid, "only the copy hides Blizzard raids and preserves party settings")
             Check(target.frame.statuses.hot == 774 and target.frame.extraThemes[1].indicator == "keep", "Grid2 indicators retained")
         end
     elseif id == "Bartender4" or id == "Dominos" then
